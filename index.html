@@ -244,7 +244,17 @@
   .guide-table{ width:100%; border-collapse: collapse; font-size:.86rem; margin-top:6px; }
   .guide-table td{ padding:6px 4px; border-bottom:1px dashed var(--line); }
   .guide-table td:first-child{ color: var(--ink); font-weight:700; white-space:nowrap; padding-right:10px; }
+  .usage-table{ width:100%; border-collapse: collapse; font-size:.82rem; margin-top:10px; }
+  .usage-table th{ font-size:.7rem; color: var(--ink-soft); font-weight:800; padding:4px 3px 6px; border-bottom:1px solid var(--line); text-align:center; }
+  .usage-table th:first-child{ text-align:left; }
+  .usage-table td{ padding:7px 3px; border-bottom:1px dashed var(--line); text-align:center; }
+  .usage-table td:first-child{ text-align:left; color: var(--ink); font-weight:700; white-space:nowrap; }
   .term-caution{ margin-top:8px; font-size:.8rem; color: var(--ink-faint); }
+  .site-label{
+    display:inline-flex; align-items:center; gap:5px;
+    font-size:.78rem; font-weight:800; color: var(--brand-deep); background: var(--brand-pale);
+    padding:4px 10px; border-radius:999px; margin-bottom:9px;
+  }
 
   /* ---------- Help / troubleshooting ---------- */
   .help-intro{ color:var(--ink-soft); font-size:.9rem; line-height:1.7; margin: 2px 0 16px; }
@@ -338,6 +348,10 @@
         <span id="diagnoseIcon">🔄</span>
         <span id="diagnoseLabel">診断する</span>
       </button>
+      <p style="text-align:center; font-size:.78rem; color:var(--ink-faint); margin:8px 0 0; line-height:1.6;">
+        より正確な結果のため、数秒かけて計測します<br>
+        ※速度測定ではデータ通信を行います。Wi-Fi環境ではない場合、携帯電話のデータ通信を使用する場合があります。
+      </p>
       <div class="timestamp-row">
         <span class="label">最終確認：</span><span id="timestampText">まだ診断していません</span>
       </div>
@@ -413,6 +427,12 @@
     </div>
     <p class="help-intro">症状に近いものを選んでください。上から順番に試すだけで大丈夫です。</p>
     <div class="term-list" id="symptomList"></div>
+
+    <div class="app-header" style="padding-top:26px; padding-bottom:0;">
+      <span style="font-size:1.2rem">📴</span><span class="sub-title" style="font-size:1.02rem;">このサイトでは確認できないこと</span>
+    </div>
+    <p class="help-intro">このサイトは「インターネットにつながっているか」を確認するものです。次のようなことは仕組み上確認できないため、気になるときは下の方法を試してください。</p>
+    <div class="term-list" id="notCheckableList"></div>
   </section>
 
 </div>
@@ -453,7 +473,21 @@
       mildStdDev: 45
       // mildStdDev以上 = 不安定
     },
-    pingSampleCount: 5,
+    // 反応速度(Ping)の測定設定：サンプル数を増やし、少し長い時間をかけて
+    // バラつき（安定性）を捉えられるようにする
+    pingTest: {
+      sampleCount: 8,
+      intervalMs: 200,     // サンプル間の間隔
+      warmupSamples: 1     // 先頭は接続確立の影響を受けやすいため統計から除外
+    },
+    // 通信速度の測定設定：TCPの立ち上がり(スロースタート)の影響を避けるため、
+    // 一定時間は測定を継続し、立ち上がり直後のデータは計算から除外する
+    speedTest: {
+      minDurationMs: 1500, // 最低でもこの時間は計測を続ける
+      maxDurationMs: 2500, // これ以上は待たない(安全装置)
+      warmupMs: 400,       // 開始直後、この時間内に届いたデータは速度計算に使わない
+      parallelStreams: 3   // 同時に行うダウンロードの本数
+    },
     connectTimeoutMs: 5000
   };
 
@@ -509,7 +543,8 @@
             </table>
             <p class="term-caution">※あくまで目安です。利用するサービスや、同時に通信している機器の台数によって必要な速度は変わります。</p>` },
     { icon:'⏱', term:'Ping（ピング）',
-      body:`<p>スマートフォンから相手にデータを送り、その返事が戻ってくるまでの時間です。数字が小さいほど反応が速いことを意味します。</p>
+      body:`<div class="site-label">📍 このサイトでは「反応の速さ」と表記しています</div>
+            <p>スマートフォンから相手にデータを送り、その返事が戻ってくるまでの時間です。数字が小さいほど反応が速いことを意味します。専門的には「Ping」または「Ping値」と呼ばれます。</p>
             <table class="guide-table">
               <tr><td>50ms未満</td><td>とても良好</td></tr>
               <tr><td>50〜100ms</td><td>良好</td></tr>
@@ -518,14 +553,41 @@
             </table>
             <p class="term-caution">※動画視聴では気になりにくくても、オンライン対戦ゲームなどでは小さい数字が求められることがあります。用途によって必要な値は異なります。</p>` },
     { icon:'📊', term:'通信の安定性',
-      body:`<p>通信の速さや反応時間が、測定するたびにどれくらいバラつくかを表します。</p>
+      body:`<p>通信の速さや反応時間が、測定するたびにどれくらいバラつくかを表します。専門的には、この反応時間のバラつきを「ジッター」と呼ぶこともあります。</p>
             <p>たとえ瞬間的な速度が速くても、反応時間が測定ごとに大きく変動する場合は「不安定」と判定されることがあります。電波の弱い場所や、混雑した回線で起こりやすい状態です。</p>` },
+    { icon:'🚦', term:'総合判定（🟢🟡🔴）',
+      body:`<div class="site-label">📍 メイン画面の一番上に表示される評価です</div>
+            <p>インターネットに接続できているか、通信の速さ・反応の速さ・安定性はどうかをまとめて、初心者にも分かりやすいよう3段階で表示したものです。</p>
+            <table class="guide-table">
+              <tr><td>🟢 良好</td><td>特に問題は見つかりません</td></tr>
+              <tr><td>🟡 少し不安定</td><td>接続はできていますが、速さや安定性に気になる点があります</td></tr>
+              <tr><td>🔴 問題あり</td><td>インターネットに接続できていません</td></tr>
+            </table>
+            <p style="margin-top:14px; font-weight:700; font-size:.88rem;">それぞれの状態で、何がどのくらい快適に使えるかの目安</p>
+            <table class="usage-table">
+              <thead><tr><th>用途</th><th>🟢</th><th>🟡</th><th>🔴</th></tr></thead>
+              <tbody>
+                <tr><td>🌐 Webサイト</td><td>◎</td><td>◎</td><td>×</td></tr>
+                <tr><td>🎬 動画</td><td>◎</td><td>◯</td><td>×</td></tr>
+                <tr><td>📹 高画質動画</td><td>◎</td><td>△</td><td>×</td></tr>
+                <tr><td>🎮 オンラインゲーム</td><td>◎</td><td>△</td><td>×</td></tr>
+                <tr><td>📞 ビデオ通話</td><td>◎</td><td>△</td><td>×</td></tr>
+              </tbody>
+            </table>
+            <p class="term-caution">◎快適に使える　◯少し気になることがある　△途切れやすい　×難しい</p>
+            <p class="term-caution">※あくまで目安です。速度以外に、電波状況や利用するアプリ・サービス側の状態によっても変わります。</p>` },
+    { icon:'📥', term:'ダウンロード / アップロード（↓・↑）',
+      body:`<p>「ダウンロード」は、インターネットからスマートフォンへデータを受け取ること。「アップロード」は、スマートフォンからインターネットへデータを送ることです。</p>
+            <p>「このサイトの通信」の項目にある「↓」はダウンロード、「↑」はアップロードの通信量を表しています。</p>` },
     { icon:'📡', term:'電波',
       body:`<p>スマートフォンとWi-Fiルーターや基地局との間でやり取りされる無線の信号です。</p>
             <p>ブラウザからは、実際の電波の強さ（アンテナの本数など）を正確に取得することはできません。そのためこのサイトでは、電波強度そのものではなく、通信の結果（速度・反応時間など）から状態を判断します。</p>` },
     { icon:'🌐', term:'インターネット',
       body:`<p>世界中のコンピューターやサーバーがつながっている大きなネットワークです。</p>
             <p>Wi-Fiなどのネットワークに接続できていても、その先のインターネットに実際にアクセスできるとは限りません。このサイトでは「ネットワークへの接続」と「インターネットの利用可否」を別々に確認しています。</p>` },
+    { icon:'🏷', term:'SSID（エスエスアイディー）',
+      body:`<p>Wi-Fiのネットワークにつけられた名前のことです。スマートフォンでWi-Fiに接続するときの一覧に表示される名前がSSIDにあたります。</p>
+            <p>ルーターの側面や底面のシールに記載されていることが多く、パスワード（暗号化キー）とセットで案内されています。</p>` },
     { icon:'📍', term:'IPアドレス',
       body:`<p>インターネットに接続している機器ひとつひとつに割り当てられる、住所のような番号です。</p>
             <p>このサイトでは、プライバシーに配慮し、IPアドレスの取得・表示は行いません。</p>` },
@@ -603,6 +665,32 @@
   });
 
   /* ============================================================
+     このサイトでは確認できないこと（電話・SMS・回線障害・SIM）
+  ============================================================ */
+  const NOT_CHECKABLE = [
+    { icon:'📞', title:'電話を発信できるか',
+      body:`<p>このサイトはインターネットの通信状態を確認するもので、電話（音声通話）の発着信は確認できません。</p>
+            <p>確認したいときは、電話アプリを開いて「111」にダイヤルしてください。回線がつながっているかを確認するための番号で、通話料はかかりません。案内アナウンスが流れれば発信は正常です（回線によっては、その後折り返しの電話がかかってくることがあります）。</p>` },
+    { icon:'📲', title:'SMSを送受信できるか',
+      body:`<p>このサイトはSMS（ショートメッセージ）の送受信は確認できません。</p>
+            <p>家族や友人に1件送ってもらう、もしくは自分の別の電話番号（あれば）に送ってみるなど、実際にやり取りして確認してください。送受信できない場合は、契約している通信会社に問い合わせるとスムーズです。</p>` },
+    { icon:'📶', title:'携帯電話網そのものが正常か（通信障害）',
+      body:`<p>このサイトは今お使いの端末が今つながっている通信の状態を見るもので、通信会社側で発生している大規模な通信障害までは分かりません。</p>
+            <p>ご利用の通信会社（キャリア）の公式サイトやアプリにある「障害情報」のページで、現在発生している障害がないか確認してください。パソコンなど、別の回線でつながる機器から調べると確実です。</p>` },
+    { icon:'📡', title:'SIMが正常に認識されているか',
+      body:`<p>このサイトはSIM（契約情報が入ったカードやeSIM）が端末に正しく認識されているかどうかは確認できません。</p>
+            <p>iPhoneでは「設定→モバイル通信」、Androidでは「設定→ネットワークとインターネット→SIM」など、端末の設定画面からSIM・回線の状態を確認できます。「SIMが挿入されていません」「圏外」などの表示が出ている場合は、SIMの抜き差しや端末の再起動を試し、改善しなければ契約している通信会社へ相談してください。</p>` }
+  ];
+  const notCheckableListEl = document.getElementById('notCheckableList');
+  NOT_CHECKABLE.forEach(item=>{
+    const d = document.createElement('details');
+    d.className = 'term-item';
+    d.innerHTML = `<summary><span>${item.icon}</span><span>${item.title}</span><span class="chev">▸</span></summary>
+                   <div class="term-body"><div class="site-label" style="background:var(--neutral-bg); color:var(--ink-soft);">❌ このサイトでは確認できません</div>${item.body}</div>`;
+    notCheckableListEl.appendChild(d);
+  });
+
+  /* ============================================================
      計測ユーティリティ
   ============================================================ */
   function withTimeout(promise, ms){
@@ -640,16 +728,22 @@
     }
   }
 
-  async function measurePingSamples(n){
-    const samples = [];
-    for(let i=0;i<n;i++){
+  async function measurePingSamples(){
+    const { sampleCount, intervalMs, warmupSamples } = CONFIG.pingTest;
+    const rawSamples = [];
+    for(let i=0;i<sampleCount;i++){
       try{
         const ms = await pingOnce();
-        samples.push(ms);
+        rawSamples.push(ms);
       }catch(e){ /* このサンプルは失敗として無視 */ }
-      await new Promise(r=>setTimeout(r, 120));
+      await new Promise(r=>setTimeout(r, intervalMs));
     }
-    return samples;
+    // 先頭サンプルは接続確立(初回のTLSハンドシェイク等)の影響で
+    // 実際より遅く出やすいため、統計計算からは除外する
+    const statSamples = rawSamples.length > warmupSamples
+      ? rawSamples.slice(warmupSamples)
+      : rawSamples;
+    return { rawSamples, statSamples };
   }
 
   function mean(arr){ return arr.reduce((a,b)=>a+b,0) / arr.length; }
@@ -666,35 +760,90 @@
   ];
 
   async function measureDownload(){
-    const start = performance.now();
-    let totalBytes = 0;
-    let reqBytesApprox = 0;
-    const results = await Promise.allSettled(SPEED_TEST_FILES.map(async (base)=>{
+    const { minDurationMs, maxDurationMs, warmupMs, parallelStreams } = CONFIG.speedTest;
+    const testStart = performance.now();
+    const abortCtrl = new AbortController();
+    const hardStopTimer = setTimeout(()=>abortCtrl.abort(), maxDurationMs + 500);
+
+    let totalBytesAll = 0;   // 計測期間中に届いた全バイト数
+    let steadyBytes = 0;     // ウォームアップ後(定常状態)に届いたバイト数
+    let requestCount = 0;    // 発生したリクエスト数(アップロード概算用)
+    let fileIndex = 0;
+    let anySuccess = false;
+
+    async function downloadOne(){
+      const base = SPEED_TEST_FILES[fileIndex % SPEED_TEST_FILES.length];
+      fileIndex++;
       const url = base + (base.includes('?') ? '&' : '?') + '_=' + Date.now() + Math.random();
-      reqBytesApprox += url.length + 600; // リクエストヘッダー等のおおよそのバイト数
-      const res = await fetch(url, { cache:'no-store' });
-      const blob = await res.blob();
-      return blob.size;
-    }));
-    results.forEach(r=>{ if(r.status === 'fulfilled') totalBytes += r.value; });
-    const elapsedSec = (performance.now() - start) / 1000;
-    const successCount = results.filter(r=>r.status==='fulfilled').length;
-    if(successCount === 0 || elapsedSec <= 0){
+      requestCount++;
+      try{
+        const res = await fetch(url, { cache:'no-store', signal: abortCtrl.signal });
+        if(res.body && res.body.getReader){
+          const reader = res.body.getReader();
+          while(true){
+            const { done, value } = await reader.read();
+            if(done) break;
+            const t = performance.now() - testStart;
+            const bytes = value.length;
+            totalBytesAll += bytes;
+            if(t >= warmupMs) steadyBytes += bytes;
+            anySuccess = true;
+          }
+        } else {
+          // ストリーム読み取りに対応していない場合のフォールバック
+          const blob = await res.blob();
+          const t = performance.now() - testStart;
+          totalBytesAll += blob.size;
+          if(t >= warmupMs) steadyBytes += blob.size;
+          anySuccess = true;
+        }
+      }catch(e){ /* このリクエストは失敗として無視し、次を試す */ }
+    }
+
+    // 複数本のダウンロードを並行して走らせ、最低所要時間に達するまで
+    // 同じ「レーン」で次々とファイルを取得し続ける(定常的な通信状態を作る)
+    async function lane(){
+      while(performance.now() - testStart < minDurationMs){
+        await downloadOne();
+        if(performance.now() - testStart >= maxDurationMs) break;
+      }
+    }
+
+    const lanes = [];
+    for(let i=0;i<parallelStreams;i++) lanes.push(lane());
+    await Promise.race([
+      Promise.all(lanes),
+      new Promise(r=>setTimeout(r, maxDurationMs))
+    ]);
+    clearTimeout(hardStopTimer);
+
+    const elapsedMs = performance.now() - testStart;
+    const elapsedSec = elapsedMs / 1000;
+    if(!anySuccess || elapsedSec <= 0){
       return null;
     }
-    const downMbps = (totalBytes * 8) / elapsedSec / 1_000_000;
+
+    // ウォームアップ後のデータがあればそちらを優先(より安定した実測値)、
+    // なければ全体の平均で代用する
+    const steadyDurationSec = Math.max((elapsedMs - warmupMs) / 1000, 0.05);
+    const downMbps = steadyBytes > 0
+      ? (steadyBytes * 8) / steadyDurationSec / 1_000_000
+      : (totalBytesAll * 8) / elapsedSec / 1_000_000;
+
+    const reqBytesApprox = requestCount * 650; // リクエストヘッダー等のおおよそのバイト数
     const upMbps = (reqBytesApprox * 8) / elapsedSec / 1_000_000;
-    return { downMbps, upMbps, elapsedSec, totalBytes };
+
+    return { downMbps, upMbps, elapsedSec, totalBytes: totalBytesAll };
   }
 
   /* ============================================================
      判定ロジック
   ============================================================ */
   function speedRating(mbps){
-    if(mbps < CONFIG.speed.verySlow) return { key:'bad', label:'かなり遅い' };
-    if(mbps < CONFIG.speed.slow) return { key:'warn', label:'少し遅い' };
+    if(mbps < CONFIG.speed.verySlow) return { key:'bad', label:'かなり遅いです' };
+    if(mbps < CONFIG.speed.slow) return { key:'warn', label:'少し遅めです' };
     if(mbps < CONFIG.speed.sufficient) return { key:'good', label:'十分な速度です' };
-    return { key:'good', label:'とても速い' };
+    return { key:'good', label:'とても速いです' };
   }
   function pingRating(ms){
     if(ms < CONFIG.ping.veryGood) return { key:'good', label:'とても良好' };
@@ -789,10 +938,11 @@
     const internetOk = await checkInternet();
     renderInternet(internetOk);
 
-    let speedResult = null, pingSamples = [], sd = null, avgPing = null;
+    let speedResult = null, pingRaw = [], pingStat = [], sd = null, avgPing = null;
 
     if(internetOk){
       // 3. 通信速度 + このサイトの通信量
+      setHero('idle', '🔄 診断中...', '通信速度を測定しています', true);
       try{
         speedResult = await measureDownload();
       }catch(e){ speedResult = null; }
@@ -800,13 +950,16 @@
       renderSiteTraffic(speedResult);
 
       // 4. Ping / 安定性
-      pingSamples = await measurePingSamples(CONFIG.pingSampleCount);
-      if(pingSamples.length >= 2){
-        avgPing = mean(pingSamples);
-        sd = stddev(pingSamples);
+      setHero('idle', '🔄 診断中...', '反応の速さを確認しています', true);
+      const pingResult = await measurePingSamples();
+      pingRaw = pingResult.rawSamples;
+      pingStat = pingResult.statSamples;
+      if(pingStat.length >= 2){
+        avgPing = mean(pingStat);
+        sd = stddev(pingStat);
       }
-      renderPing(pingSamples.length ? avgPing : null);
-      renderStability(pingSamples.length >= 2 ? sd : null);
+      renderPing(pingRaw.length ? avgPing : null);
+      renderStability(pingStat.length >= 2 ? sd : null);
     } else {
       renderSpeed(null, true);
       renderSiteTraffic(null, true);
@@ -874,11 +1027,18 @@
     const valEl = document.getElementById('speedValue');
     const unitEl = document.getElementById('speedUnit');
     const ratingEl = document.getElementById('speedRating');
-    if(unavailable || !result){
+    if(unavailable){
       valEl.textContent = '--';
       valEl.className = 'metric-value unavailable';
       unitEl.textContent = '';
-      ratingEl.textContent = unavailable ? '' : '測定できませんでした';
+      ratingEl.textContent = '';
+      return;
+    }
+    if(!result){
+      valEl.textContent = '--';
+      valEl.className = 'metric-value unavailable';
+      unitEl.textContent = '';
+      ratingEl.innerHTML = '<span class="metric-badge warn">⚠️ 通信速度を測定できませんでした</span>';
       return;
     }
     valEl.textContent = fmt(result.downMbps, 1);
