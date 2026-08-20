@@ -377,6 +377,7 @@
           <span class="metric-unit" id="speedUnit"></span>
         </div>
         <div class="metric-sub" id="speedRating"></div>
+        <div class="metric-note">※今回の診断で実際に測定した、実効的な最大速度の目安です（契約プランなどの理論上の最大値ではありません）。</div>
       </div>
 
       <div class="metric-card" id="cardPing">
@@ -399,7 +400,7 @@
           <div class="site-traffic-item">↓ <span id="downValue">--</span><small>Mbps</small></div>
           <div class="site-traffic-item">↑ <span id="upValue">--</span><small>Mbps</small></div>
         </div>
-        <div class="metric-note">※このサイト自身が診断のために行っている通信量の目安です。スマートフォン全体の通信量ではありません。</div>
+        <div class="metric-note">※このサイト自身が診断のために行っている通信量の目安です。スマートフォン全体の通信量ではありません。「通信速度」とは別に、診断全体を通した平均値として測定しているため、同じ数値にはなりません。</div>
       </div>
 
     </div>
@@ -473,6 +474,14 @@
       mildStdDev: 45
       // mildStdDev以上 = 不安定
     },
+    // 総合判定を4段階にするための「すごく良好」のしきい値。
+    // 通信速度・反応の速さ・安定性の3つすべてがこの基準を満たしたときのみ
+    // 「すごく良好」とし、それ以外は(問題がなければ)「良好」とする。
+    overallExcellent: {
+      speedMbps: 50,     // 通信速度がこれ以上
+      pingMs: 30,        // 反応の速さ(Ping)がこれ未満
+      stabilityStdDev: 8 // 安定性のばらつき(標準偏差)がこれ未満
+    },
     // 反応速度(Ping)の測定設定：サンプル数を増やし、少し長い時間をかけて
     // バラつき（安定性）を捉えられるようにする
     pingTest: {
@@ -523,42 +532,11 @@
      用語辞典データ
   ============================================================ */
   const TERMS = [
-    { icon:'📶', term:'Wi-Fi（ワイファイ）',
-      body:`<p>自宅やお店にある機器（ルーター）を使って、ケーブルなしでインターネットにつなぐ方法です。</p>
-            <p>一般的に、電波の届く範囲が近いほど安定しやすく、通信量を気にせず使えることが多いです。</p>` },
-    { icon:'📱', term:'4G（フォージー）',
-      body:`<p>携帯電話会社の電波を使ってインターネットにつなぐ方式のひとつです。Wi-Fiがない場所でも、電波が届いていれば使えます。</p>
-            <p>スマートフォンが表示する電波の種類はブラウザから正確に読み取れないことがあり、実際には5Gでつながっていても「4G」とだけ表示される場合があります。</p>` },
-    { icon:'🚀', term:'5G（ファイブジー）',
-      body:`<p>4Gよりも新しい携帯電話会社の通信方式で、電波の状況が良い場所では非常に速い通信が期待できます。</p>
-            <p>このサイトでは、ブラウザが5Gであることを確実に示している場合のみ「5G」と表示し、判断できない場合は無理に表示しません。</p>` },
-    { icon:'⚡', term:'Mbps（メガビーピーエス）',
-      body:`<p>インターネットからデータを受け取ったり送ったりする「速さ」を表す単位です。数字が大きいほど、基本的にはデータを速く送受信できます。</p>
-            <table class="guide-table">
-              <tr><td>1Mbps未満</td><td>かなり遅い</td></tr>
-              <tr><td>1〜5Mbps</td><td>少し遅い</td></tr>
-              <tr><td>5〜30Mbps</td><td>一般的な利用では使えることが多い</td></tr>
-              <tr><td>30Mbps以上</td><td>Webサイト閲覧などには十分なことが多い</td></tr>
-              <tr><td>100Mbps以上</td><td>かなり速い</td></tr>
-            </table>
-            <p class="term-caution">※あくまで目安です。利用するサービスや、同時に通信している機器の台数によって必要な速度は変わります。</p>` },
-    { icon:'⏱', term:'Ping（ピング）',
-      body:`<div class="site-label">📍 このサイトでは「反応の速さ」と表記しています</div>
-            <p>スマートフォンから相手にデータを送り、その返事が戻ってくるまでの時間です。数字が小さいほど反応が速いことを意味します。専門的には「Ping」または「Ping値」と呼ばれます。</p>
-            <table class="guide-table">
-              <tr><td>50ms未満</td><td>とても良好</td></tr>
-              <tr><td>50〜100ms</td><td>良好</td></tr>
-              <tr><td>100〜200ms</td><td>少し遅い</td></tr>
-              <tr><td>200ms以上</td><td>遅い</td></tr>
-            </table>
-            <p class="term-caution">※動画視聴では気になりにくくても、オンライン対戦ゲームなどでは小さい数字が求められることがあります。用途によって必要な値は異なります。</p>` },
-    { icon:'📊', term:'通信の安定性',
-      body:`<p>通信の速さや反応時間が、測定するたびにどれくらいバラつくかを表します。専門的には、この反応時間のバラつきを「ジッター」と呼ぶこともあります。</p>
-            <p>たとえ瞬間的な速度が速くても、反応時間が測定ごとに大きく変動する場合は「不安定」と判定されることがあります。電波の弱い場所や、混雑した回線で起こりやすい状態です。</p>` },
     { icon:'🚦', term:'総合判定（🟢🟡🔴）',
       body:`<div class="site-label">📍 メイン画面の一番上に表示される評価です</div>
-            <p>インターネットに接続できているか、通信の速さ・反応の速さ・安定性はどうかをまとめて、初心者にも分かりやすいよう3段階で表示したものです。</p>
+            <p>インターネットに接続できているか、通信の速さ・反応の速さ・安定性はどうかをまとめて、初心者にも分かりやすいよう4段階で表示したものです。「すごく良好」と「良好」はどちらも問題のない状態で、余裕がどれくらいあるかの違いです。</p>
             <table class="guide-table">
+              <tr><td>🟢 すごく良好</td><td>とても快適に使える状態です</td></tr>
               <tr><td>🟢 良好</td><td>特に問題は見つかりません</td></tr>
               <tr><td>🟡 少し不安定</td><td>接続はできていますが、速さや安定性に気になる点があります</td></tr>
               <tr><td>🔴 問題あり</td><td>インターネットに接続できていません</td></tr>
@@ -574,17 +552,51 @@
                 <tr><td>📞 ビデオ通話</td><td>◎</td><td>△</td><td>×</td></tr>
               </tbody>
             </table>
-            <p class="term-caution">◎快適に使える　◯少し気になることがある　△途切れやすい　×難しい</p>
+            <p class="term-caution">◎快適に使える　◯少し気になることがある　△途切れやすい　×難しい　（🟢は「すごく良好」「良好」共通の目安です）</p>
             <p class="term-caution">※あくまで目安です。速度以外に、電波状況や利用するアプリ・サービス側の状態によっても変わります。</p>` },
-    { icon:'📥', term:'ダウンロード / アップロード（↓・↑）',
-      body:`<p>「ダウンロード」は、インターネットからスマートフォンへデータを受け取ること。「アップロード」は、スマートフォンからインターネットへデータを送ることです。</p>
-            <p>「このサイトの通信」の項目にある「↓」はダウンロード、「↑」はアップロードの通信量を表しています。</p>` },
-    { icon:'📡', term:'電波',
-      body:`<p>スマートフォンとWi-Fiルーターや基地局との間でやり取りされる無線の信号です。</p>
-            <p>ブラウザからは、実際の電波の強さ（アンテナの本数など）を正確に取得することはできません。そのためこのサイトでは、電波強度そのものではなく、通信の結果（速度・反応時間など）から状態を判断します。</p>` },
+    { icon:'📶', term:'Wi-Fi（ワイファイ）',
+      body:`<p>自宅やお店にある機器（ルーター）を使って、ケーブルなしでインターネットにつなぐ方法です。</p>
+            <p>一般的に、電波の届く範囲が近いほど安定しやすく、通信量を気にせず使えることが多いです。</p>` },
+    { icon:'📱', term:'4G（フォージー）',
+      body:`<p>携帯電話会社の電波を使ってインターネットにつなぐ方式のひとつです。Wi-Fiがない場所でも、電波が届いていれば使えます。</p>
+            <p>スマートフォンが表示する電波の種類はブラウザから正確に読み取れないことがあり、実際には5Gでつながっていても「4G」とだけ表示される場合があります。</p>` },
+    { icon:'🚀', term:'5G（ファイブジー）',
+      body:`<p>4Gよりも新しい携帯電話会社の通信方式で、電波の状況が良い場所では非常に速い通信が期待できます。</p>
+            <p>このサイトでは、ブラウザが5Gであることを確実に示している場合のみ「5G」と表示し、判断できない場合は無理に表示しません。</p>` },
     { icon:'🌐', term:'インターネット',
       body:`<p>世界中のコンピューターやサーバーがつながっている大きなネットワークです。</p>
             <p>Wi-Fiなどのネットワークに接続できていても、その先のインターネットに実際にアクセスできるとは限りません。このサイトでは「ネットワークへの接続」と「インターネットの利用可否」を別々に確認しています。</p>` },
+    { icon:'⚡', term:'通信速度（Mbps）',
+      body:`<div class="site-label">📍 画面には「通信速度」として表示しています</div>
+            <p>「診断する」を押した際に、このサイトが実際にデータをやり取りして測定した、そのときの実効的な速度です。契約プランのパンフレットなどに書かれている「理論上の最大値」や、ブラウザが推定しただけの値ではありません。今この瞬間、実際に出せる速度の最大の目安、とイメージしてください。</p>
+            <p>単位のMbpsは、データをやり取りする「速さ」を表します。数字が大きいほど、基本的にはデータを速く送受信できます。</p>
+            <table class="guide-table">
+              <tr><td>1Mbps未満</td><td>かなり遅い</td></tr>
+              <tr><td>1〜5Mbps</td><td>少し遅い</td></tr>
+              <tr><td>5〜30Mbps</td><td>一般的な利用では使えることが多い</td></tr>
+              <tr><td>30Mbps以上</td><td>Webサイト閲覧などには十分なことが多い</td></tr>
+              <tr><td>100Mbps以上</td><td>かなり速い</td></tr>
+            </table>
+            <p class="term-caution">※あくまで目安です。利用するサービスや、同時に通信している機器の台数によって必要な速度は変わります。</p>` },
+    { icon:'⏱', term:'反応の速さ（Ping）',
+      body:`<div class="site-label">📍 このサイトでは「反応の速さ」と表記しています</div>
+            <p>スマートフォンから相手にデータを送り、その返事が戻ってくるまでの時間です。数字が小さいほど反応が速いことを意味します。専門的には「Ping」または「Ping値」と呼ばれます。</p>
+            <table class="guide-table">
+              <tr><td>50ms未満</td><td>とても良好</td></tr>
+              <tr><td>50〜100ms</td><td>良好</td></tr>
+              <tr><td>100〜200ms</td><td>少し遅い</td></tr>
+              <tr><td>200ms以上</td><td>遅い</td></tr>
+            </table>
+            <p class="term-caution">※動画視聴では気になりにくくても、オンライン対戦ゲームなどでは小さい数字が求められることがあります。用途によって必要な値は異なります。</p>` },
+    { icon:'📊', term:'通信の安定性',
+      body:`<p>通信の速さや反応時間が、測定するたびにどれくらいバラつくかを表します。専門的には、この反応時間のバラつきを「ジッター」と呼ぶこともあります。</p>
+            <p>たとえ瞬間的な速度が速くても、反応時間が測定ごとに大きく変動する場合は「不安定」と判定されることがあります。電波の弱い場所や、混雑した回線で起こりやすい状態です。</p>` },
+    { icon:'📡', term:'このサイトの通信（↓ダウンロード・↑アップロード）',
+      body:`<p>「ダウンロード」は、インターネットからスマートフォンへデータを受け取ること。「アップロード」は、スマートフォンからインターネットへデータを送ることです。「↓」がダウンロード、「↑」がアップロードにあたります。</p>
+            <p>この数値は「通信速度」の測定結果をそのまま表示しているのではなく、通信速度の測定と反応の速さの測定をあわせた診断全体で実際にやり取りしたデータ量を、診断全体にかかった時間で割って計算しています。そのため「通信速度」の数値とは一致せず、通常はそれより低めの数値になります。これは診断結果が矛盾しているのではなく、「一瞬の最大速度」と「診断全体を通した平均の通信量」という、見ている意味が違う数値だからです。</p>` },
+    { icon:'🗼', term:'電波',
+      body:`<p>スマートフォンとWi-Fiルーターや基地局との間でやり取りされる無線の信号です。</p>
+            <p>ブラウザからは、実際の電波の強さ（アンテナの本数など）を正確に取得することはできません。そのためこのサイトでは、電波強度そのものではなく、通信の結果（速度・反応時間など）から状態を判断します。</p>` },
     { icon:'🏷', term:'SSID（エスエスアイディー）',
       body:`<p>Wi-Fiのネットワークにつけられた名前のことです。スマートフォンでWi-Fiに接続するときの一覧に表示される名前がSSIDにあたります。</p>
             <p>ルーターの側面や底面のシールに記載されていることが多く、パスワード（暗号化キー）とセットで案内されています。</p>` },
@@ -833,7 +845,7 @@
     const reqBytesApprox = requestCount * 650; // リクエストヘッダー等のおおよそのバイト数
     const upMbps = (reqBytesApprox * 8) / elapsedSec / 1_000_000;
 
-    return { downMbps, upMbps, elapsedSec, totalBytes: totalBytesAll };
+    return { downMbps, upMbps, elapsedSec, totalBytes: totalBytesAll, requestCount };
   }
 
   /* ============================================================
@@ -941,13 +953,13 @@
     let speedResult = null, pingRaw = [], pingStat = [], sd = null, avgPing = null;
 
     if(internetOk){
-      // 3. 通信速度 + このサイトの通信量
+      // 3. 通信速度（今回の診断でこの端末が実際に出せた実効速度の実測値）
       setHero('idle', '🔄 診断中...', '通信速度を測定しています', true);
+      const trafficWindowStart = performance.now();
       try{
         speedResult = await measureDownload();
       }catch(e){ speedResult = null; }
       renderSpeed(speedResult);
-      renderSiteTraffic(speedResult);
 
       // 4. Ping / 安定性
       setHero('idle', '🔄 診断中...', '反応の速さを確認しています', true);
@@ -960,6 +972,12 @@
       }
       renderPing(pingRaw.length ? avgPing : null);
       renderStability(pingStat.length >= 2 ? sd : null);
+
+      // 「このサイトの通信」は、通信速度の測定値をそのまま使い回すのではなく、
+      // 速度測定＋反応の速さ測定を合わせた「診断全体」の実測バイト数と経過時間から
+      // 別途計算する（＝通信速度の数値とは連動しない、独立した実測値）
+      const trafficWindowSec = (performance.now() - trafficWindowStart) / 1000;
+      renderSiteTraffic(computeSiteTraffic(speedResult, pingRaw.length, trafficWindowSec));
     } else {
       renderSpeed(null, true);
       renderSiteTraffic(null, true);
@@ -1077,6 +1095,23 @@
     el.innerHTML = `<span class="metric-badge ${r.key}">${badgeIcon(r.key)} ${r.label}</span>`;
   }
 
+  // 「このサイトの通信」は、通信速度測定の数値をそのまま使うのではなく、
+  // 診断中(速度測定+反応の速さ測定)に実際にやり取りした実測バイト数を、
+  // その全体の経過時間で割って算出する。そのため「通信速度」の実測値(最大)とは
+  // 一致せず、通常はそれより低めの数値になる(反応の速さ測定の待ち時間なども
+  // 含めた"診断全体としての平均通信量"のため)。
+  function computeSiteTraffic(speedResult, pingRequestCount, windowSec){
+    if(windowSec <= 0) return null;
+    const downloadBytes = speedResult ? speedResult.totalBytes : 0;
+    const speedReqCount = speedResult ? speedResult.requestCount : 0;
+    const uploadBytesApprox = (speedReqCount * 650) + (pingRequestCount * 300);
+    if(downloadBytes <= 0 && uploadBytesApprox <= 0) return null;
+    return {
+      downMbps: (downloadBytes * 8) / windowSec / 1_000_000,
+      upMbps: (uploadBytesApprox * 8) / windowSec / 1_000_000
+    };
+  }
+
   function renderSiteTraffic(result, unavailable){
     const downEl = document.getElementById('downValue');
     const upEl = document.getElementById('upValue');
@@ -1094,17 +1129,29 @@
       setHero('bad', '🔴 問題あり', 'インターネットに接続できません。下の「困ったときは」から対処方法を確認できます。', false);
       return;
     }
-    let level = 'good';
-    if(sd !== null && sd !== undefined && stabilityRating(sd).key === 'bad') level = 'warn';
-    if(avgPing !== null && avgPing !== undefined && pingRating(avgPing).key === 'bad') level = 'warn';
-    if(speedResult && speedRating(speedResult.downMbps).key === 'bad') level = 'warn';
-    if(sd !== null && sd !== undefined && stabilityRating(sd).key === 'warn' && level === 'good') level = 'warn';
-    if(avgPing !== null && avgPing !== undefined && pingRating(avgPing).key === 'warn' && level === 'good') level = 'warn';
 
-    if(level === 'good'){
-      setHero('good', '🟢 良好', 'インターネットは正常に接続されています。', false);
-    } else {
+    // まず「気になる点があるか」を判定(速度・反応の速さ・安定性のいずれかがgood未満)
+    let hasIssue = false;
+    if(sd !== null && sd !== undefined && stabilityRating(sd).key !== 'good') hasIssue = true;
+    if(avgPing !== null && avgPing !== undefined && pingRating(avgPing).key !== 'good') hasIssue = true;
+    if(speedResult && speedRating(speedResult.downMbps).key !== 'good') hasIssue = true;
+
+    if(hasIssue){
       setHero('warn', '🟡 少し不安定', 'インターネットには接続できていますが、通信の反応にばらつきがあるようです。', false);
+      return;
+    }
+
+    // 気になる点がなければ、3項目すべてが「すごく良好」基準を満たすかで
+    // 「すごく良好」と「良好」を分ける
+    const ex = CONFIG.overallExcellent;
+    const speedExcellent = !!speedResult && speedResult.downMbps >= ex.speedMbps;
+    const pingExcellent = (avgPing !== null && avgPing !== undefined) && avgPing < ex.pingMs;
+    const stabilityExcellent = (sd !== null && sd !== undefined) && sd < ex.stabilityStdDev;
+
+    if(speedExcellent && pingExcellent && stabilityExcellent){
+      setHero('good', '🟢 すごく良好', 'インターネットは快適に使える状態です。速度・反応ともにとても良好です。', false);
+    } else {
+      setHero('good', '🟢 良好', 'インターネットは正常に接続されています。', false);
     }
   }
 
